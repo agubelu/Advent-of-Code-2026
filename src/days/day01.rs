@@ -12,7 +12,7 @@ pub fn solve() -> SolutionPair {
         .collect::<Counter<_>>();
 
     let ordered: Vec<u32> = counts.most_common().iter().map(|x| x.0).collect();
-    let sol1: u32 = ordered[..3].iter().product();
+    let sol1: u32 = ordered.iter().take(3).product();
     let sol2: u32 = ordered.iter().rev().take(3).product();
 
     (Solution::from(sol1), Solution::from(sol2))
