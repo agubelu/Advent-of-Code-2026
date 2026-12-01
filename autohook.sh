@@ -172,7 +172,7 @@ main() {
 
     for file in "${files[@]}"; do
       scriptname="$(basename "$file")"
-      echo "BEGIN $scriptname"
+      debug "BEGIN $scriptname"
 
       if reads_stdin "$hook_type"; then
         "$file" "$@" < "$tmpfile"
@@ -185,7 +185,7 @@ main() {
         hook_exit_code="$script_exit_code"
         failed_hook="$file"
       fi
-      echo "FINISH $scriptname"
+      debug "FINISH $scriptname"
     done
 
     if [[ "$hook_exit_code" != 0 ]]; then
