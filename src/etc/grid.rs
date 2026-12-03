@@ -1,6 +1,6 @@
 #![allow(dead_code)]
-use std::iter::Enumerate;
 use std::fmt::Display;
+use std::iter::Enumerate;
 use std::ops::{Index, IndexMut};
 use std::slice::Iter;
 
@@ -18,24 +18,36 @@ pub struct Grid<T> {
 
 pub struct GridEnumerate<'a, T> {
     iter: Enumerate<Iter<'a, T>>,
-    mat: &'a Grid<T>
+    mat: &'a Grid<T>,
 }
 
 pub struct GridRows<'a, T> {
     i: usize,
-    mat: &'a Grid<T>
+    mat: &'a Grid<T>,
 }
 
 impl<T> Grid<T> {
     pub fn from_data(width: usize, height: usize, data: Vec<T>) -> Self {
         assert_eq!(data.len(), width * height);
-        Self { width, height, data }
+        Self {
+            width,
+            height,
+            data,
+        }
     }
 
     pub fn map_from_str(string: &str, mapper: fn(char) -> T) -> Self {
         let width = string.lines().next().unwrap().len();
-        let data: Vec<_> = string.chars().filter(|ch| !ch.is_whitespace()).map(mapper).collect();
-        Self{ width, height: data.len() / width, data }
+        let data: Vec<_> = string
+            .chars()
+            .filter(|ch| !ch.is_whitespace())
+            .map(mapper)
+            .collect();
+        Self {
+            width,
+            height: data.len() / width,
+            data,
+        }
     }
 
     pub fn width(&self) -> usize {
@@ -66,10 +78,13 @@ impl<T> Grid<T> {
     }
 
     pub fn enumerate(&self) -> GridEnumerate<'_, T> {
-        GridEnumerate { mat: self, iter: self.data.iter().enumerate() }
+        GridEnumerate {
+            mat: self,
+            iter: self.data.iter().enumerate(),
+        }
     }
 
-    pub fn rows(&self) -> GridRows<'_, T>{
+    pub fn rows(&self) -> GridRows<'_, T> {
         GridRows { i: 0, mat: self }
     }
 
@@ -80,8 +95,16 @@ impl<T> Grid<T> {
     //////////////////////////////////////////////////////////////////////////
 
     fn index(&self, x: usize, y: usize) -> usize {
-        assert!(x < self.width(), "x index out of bounds: {x} but width is {}", self.width());
-        assert!(y < self.height(), "y index out of bounds: {y} but height is {}", self.height());
+        assert!(
+            x < self.width(),
+            "x index out of bounds: {x} but width is {}",
+            self.width()
+        );
+        assert!(
+            y < self.height(),
+            "y index out of bounds: {y} but height is {}",
+            self.height()
+        );
         y * self.width + x
     }
 
@@ -93,7 +116,11 @@ impl<T> Grid<T> {
 impl<T: Copy> Grid<T> {
     pub fn new(width: usize, height: usize, default: T) -> Self {
         let data = vec![default; width * height];
-        Self { width, height, data }
+        Self {
+            width,
+            height,
+            data,
+        }
     }
 
     pub fn get_or(&self, pos: Point, default: T) -> T {
@@ -107,7 +134,11 @@ impl<T: Copy> Grid<T> {
             data.extend(self.get_col(x).into_iter().rev());
         }
 
-        *self = Self { data, width: self.height(), height: self.width() };
+        *self = Self {
+            data,
+            width: self.height(),
+            height: self.width(),
+        };
     }
 
     pub fn rotate_left(&mut self) {
@@ -117,12 +148,18 @@ impl<T: Copy> Grid<T> {
             data.extend(self.get_col(x));
         }
 
-        *self = Self { data, width: self.height(), height: self.width() };
+        *self = Self {
+            data,
+            width: self.height(),
+            height: self.width(),
+        };
     }
 
     pub fn get_col(&self, col: usize) -> Vec<T> {
         assert!(col < self.width());
-        (0..self.height()).map(|i| self.data[i * self.width() + col]).collect()
+        (0..self.height())
+            .map(|i| self.data[i * self.width() + col])
+            .collect()
     }
 }
 
@@ -142,6 +179,10 @@ impl Grid<char> {
     pub fn from_str(string: &str) -> Self {
         Self::map_from_str(string, |c| c)
     }
+
+    pub fn get_or_dot(&self, pos: Point) -> char {
+        self.get_or(pos, '.')
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -160,7 +201,9 @@ impl<'a, T> Iterator for GridRows<'a, T> {
     fn next(&mut self) -> Option<Self::Item> {
         if self.i < self.mat.height() {
             self.i += 1;
-            return Some(&self.mat.data[self.mat.width() * (self.i-1) .. self.mat.width() * self.i]);
+            return Some(
+                &self.mat.data[self.mat.width() * (self.i - 1)..self.mat.width() * self.i],
+            );
         }
         None
     }
@@ -173,8 +216,10 @@ impl<T, I: PrimInt + Display> Index<(I, I)> for Grid<T> {
 
     fn index(&self, (x, y): (I, I)) -> &Self::Output {
         let i = self.index(
-            x.to_usize().unwrap_or_else(|| panic!("X index not valid: {x}")),
-            y.to_usize().unwrap_or_else(|| panic!("Y index not valid: {y}"))
+            x.to_usize()
+                .unwrap_or_else(|| panic!("X index not valid: {x}")),
+            y.to_usize()
+                .unwrap_or_else(|| panic!("Y index not valid: {y}")),
         );
         &self.data[i]
     }
@@ -183,8 +228,10 @@ impl<T, I: PrimInt + Display> Index<(I, I)> for Grid<T> {
 impl<T, I: PrimInt + Display> IndexMut<(I, I)> for Grid<T> {
     fn index_mut(&mut self, (x, y): (I, I)) -> &mut Self::Output {
         let i = self.index(
-            x.to_usize().unwrap_or_else(|| panic!("X index not valid: {x}")),
-            y.to_usize().unwrap_or_else(|| panic!("Y index not valid: {y}"))
+            x.to_usize()
+                .unwrap_or_else(|| panic!("X index not valid: {x}")),
+            y.to_usize()
+                .unwrap_or_else(|| panic!("Y index not valid: {y}")),
         );
         &mut self.data[i]
     }

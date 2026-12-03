@@ -9,7 +9,7 @@ To run: `cargo run --release [days...]`
 |:---:|:---:|:---:|
 | [Day 01](https://adventofcode.com/2026/day/1) | ⭐⭐ | 0.0382 ms |
 | [Day 02](https://adventofcode.com/2026/day/2) | ⭐⭐ | 0.0134 ms |
-| Day 03 | |  |
+| [Day 03](https://adventofcode.com/2026/day/3) | ⭐⭐ | 14.3635 ms |
 | Day 04 | |  |
 | Day 05 | |  |
 | Day 06 | |  |
@@ -19,4 +19,4 @@ To run: `cargo run --release [days...]`
 | Day 10 | |  |
 | Day 11 | |  |
 | Day 12 | |  |
-| **Total** | 4⭐ | 0.0516 ms |
+| **Total** | 6⭐ | 14.4151 ms |
