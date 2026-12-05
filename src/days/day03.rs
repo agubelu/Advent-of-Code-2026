@@ -1,7 +1,7 @@
-use itertools::Itertools;
-
 use crate::etc::{Grid, Point};
 use crate::{Solution, SolutionPair};
+use itertools::Itertools;
+use rayon::prelude::*;
 use std::fs::read_to_string;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -19,9 +19,10 @@ pub fn solve() -> SolutionPair {
 ///////////////////////////////////////////////////////////////////////////////
 
 fn count_squares(grid: &Grid<char>, diagonals: bool) -> usize {
-    grid.enumerate()
-        .filter(|(_, &ch)| ch == '#')
-        .flat_map(move |(p1, _)| {
+    let positions = grid.find_all(&'#').collect_vec();
+    positions
+        .into_par_iter()
+        .flat_map_iter(|p1| {
             corner_candidates(grid, p1, diagonals)
                 .into_iter()
                 .map(move |p2| (p1, p2))
