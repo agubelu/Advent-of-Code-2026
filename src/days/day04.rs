@@ -25,33 +25,17 @@ fn min_code_match(code: &[char]) -> usize {
 }
 
 fn try_for_n(code: &[char], n: usize) -> bool {
-    let mut chunks = code.chunks(n);
-    let mut head = chunks.next().unwrap().iter().copied().collect_vec();
+    (0..n).all(|col| check_column(code, col, n))
+}
 
-    for chunk in chunks {
-        if let Some(matched) = match_instructions(&head, chunk) {
-            head = matched;
-        } else {
+fn check_column(code: &[char], col: usize, n: usize) -> bool {
+    let mut instr = '?';
+    for &ch in code.iter().skip(col).step_by(n) {
+        if instr == '?' {
+            instr = ch;
+        } else if ch != '?' && ch != instr {
             return false;
         }
     }
-
     true
-}
-
-fn match_instructions(source: &[char], target: &[char]) -> Option<Vec<char>> {
-    // Checks whether source instructions can be matched against target,
-    // returns the most generic form of source that matches target if so
-    let mut matched = vec![];
-
-    for (s, t) in source.iter().zip(target.iter()) {
-        match (s, t) {
-            (_, '?') => matched.push(*s),
-            ('?', _) => matched.push(*t),
-            (a, b) if a == b => matched.push(*a),
-            _ => return None, // color mismatch
-        }
-    }
-
-    Some(matched)
 }
