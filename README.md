@@ -12,11 +12,11 @@ To run: `cargo run --release [days...]`
 | [Day 03](https://adventofcode.com/2026/day/3) | ⭐⭐ | 1.6239 ms |
 | [Day 04](https://adventofcode.com/2026/day/4) | ⭐⭐ | 0.4836 ms |
 | [Day 05](https://adventofcode.com/2026/day/5) | ⭐⭐ | 1.4818 ms |
-| Day 06 | |  |
+| [Day 06](https://adventofcode.com/2026/day/6) | ⭐⭐ | 0.3122 ms |
 | Day 07 | |  |
 | Day 08 | |  |
 | Day 09 | |  |
 | Day 10 | |  |
 | Day 11 | |  |
 | Day 12 | |  |
-| **Total** | 10⭐ | 3.6409 ms |
+| **Total** | 12⭐ | 3.9531 ms |
