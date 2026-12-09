@@ -58,6 +58,10 @@ impl<T> Grid<T> {
         self.height
     }
 
+    pub fn size(&self) -> usize {
+        self.data.len()
+    }
+
     pub fn get(&self, pos: Point) -> Option<&T> {
         if self.is_in_bounds(pos) {
             Some(&self[pos])
@@ -84,6 +88,10 @@ impl<T> Grid<T> {
         }
     }
 
+    pub fn find_filter(&self, cond: fn(&T) -> bool) -> Option<Point> {
+        self.enumerate().find(|x| cond(x.1)).map(|x| x.0)
+    }
+
     pub fn rows(&self) -> GridRows<'_, T> {
         GridRows { i: 0, mat: self }
     }
@@ -92,9 +100,7 @@ impl<T> Grid<T> {
         &self.data
     }
 
-    //////////////////////////////////////////////////////////////////////////
-
-    fn index(&self, x: usize, y: usize) -> usize {
+    pub fn index(&self, x: usize, y: usize) -> usize {
         assert!(
             x < self.width(),
             "x index out of bounds: {x} but width is {}",
@@ -108,7 +114,7 @@ impl<T> Grid<T> {
         y * self.width + x
     }
 
-    fn coords(&self, index: usize) -> Point {
+    pub fn coords(&self, index: usize) -> Point {
         Point::new((index % self.width) as i32, (index / self.width) as i32)
     }
 }
