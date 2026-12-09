@@ -1,4 +1,5 @@
 # Advent of Code 2026
+
 My solutions for [Advent of Code 2026](https://adventofcode.com/2026).
 
 To run: `cargo run --release [days...]`
@@ -7,15 +8,15 @@ To run: `cargo run --release [days...]`
 
 | Day | Result | Time |
 |:---:|:---:|:---:|
-| [Day 01](https://adventofcode.com/2026/day/1) | ⭐⭐ | 0.0382 ms |
-| [Day 02](https://adventofcode.com/2026/day/2) | ⭐⭐ | 0.0134 ms |
-| [Day 03](https://adventofcode.com/2026/day/3) | ⭐⭐ | 1.6239 ms |
-| [Day 04](https://adventofcode.com/2026/day/4) | ⭐⭐ | 0.4836 ms |
-| [Day 05](https://adventofcode.com/2026/day/5) | ⭐⭐ | 1.4818 ms |
-| [Day 06](https://adventofcode.com/2026/day/6) | ⭐⭐ | 0.3122 ms |
-| [Day 07](https://adventofcode.com/2026/day/7) | ⭐⭐ | 75.3722 ms |
-| [Day 08](https://adventofcode.com/2026/day/8) | ⭐⭐ | 0.0025 ms |
-| [Day 09](https://adventofcode.com/2026/day/9) | ⭐⭐ | 1058.9191 ms |
+| [Day 01](src/days/day01.rs) | ⭐⭐ | 0.0382 ms |
+| [Day 02](src/days/day02.rs) | ⭐⭐ | 0.0134 ms |
+| [Day 03](src/days/day03.rs) | ⭐⭐ | 1.6239 ms |
+| [Day 04](src/days/day04.rs) | ⭐⭐ | 0.4836 ms |
+| [Day 05](src/days/day05.rs) | ⭐⭐ | 1.4818 ms |
+| [Day 06](src/days/day06.rs) | ⭐⭐ | 0.3122 ms |
+| [Day 07](src/days/day07.rs) | ⭐⭐ | 75.3722 ms |
+| [Day 08](src/days/day08.rs) | ⭐⭐ | 0.0025 ms |
+| [Day 09](src/days/day09.rs) | ⭐⭐ | 1058.9191 ms |
 | Day 10 | |  |
 | Day 11 | |  |
 | Day 12 | |  |
