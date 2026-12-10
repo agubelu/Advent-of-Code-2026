@@ -1,10 +1,11 @@
 #![allow(dead_code)]
-use std::fmt::Display;
-use std::ops::{Add, AddAssign, Sub, SubAssign, Mul, MulAssign, Neg};
 use num_traits::PrimInt;
+use std::fmt::Debug;
+use std::fmt::Display;
+use std::ops::{Add, AddAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
 /** A point in a 2D space. It can also be used to index `Grid`. */
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, Default)]
+#[derive(Copy, Clone, PartialEq, Eq, Hash, Default, PartialOrd, Ord)]
 pub struct Point {
     pub x: i32,
     pub y: i32,
@@ -64,8 +65,16 @@ impl Point {
     }
 
     pub fn neighbors_diag(&self) -> [Self; 8] {
-        [self.up(), self.down(), self.left(), self.right(),
-         self.up().left(), self.up().right(), self.down().left(), self.down().right()]
+        [
+            self.up(),
+            self.down(),
+            self.left(),
+            self.right(),
+            self.up().left(),
+            self.up().right(),
+            self.down().left(),
+            self.down().right(),
+        ]
     }
 }
 
@@ -73,8 +82,12 @@ impl Point {
 
 impl<I: PrimInt + Display> From<(I, I)> for Point {
     fn from((x, y): (I, I)) -> Self {
-        let x = x.to_i32().unwrap_or_else(|| panic!("x value too large: {x}"));
-        let y = y.to_i32().unwrap_or_else(|| panic!("y value too large: {y}"));
+        let x = x
+            .to_i32()
+            .unwrap_or_else(|| panic!("x value too large: {x}"));
+        let y = y
+            .to_i32()
+            .unwrap_or_else(|| panic!("y value too large: {y}"));
         Self::new(x, y)
     }
 }
@@ -220,5 +233,11 @@ impl Neg for &Point {
 
     fn neg(self) -> Self::Output {
         Point::new(-self.x, -self.y)
+    }
+}
+
+impl Debug for Point {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "({}, {})", self.x, self.y)
     }
 }

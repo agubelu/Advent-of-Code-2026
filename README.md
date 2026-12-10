@@ -17,7 +17,7 @@ To run: `cargo run --release [days...]`
 | [Day 07](src/days/day07.rs) | ⭐⭐ | 58.3861 ms |
 | [Day 08](src/days/day08.rs) | ⭐⭐ | 0.0025 ms |
 | [Day 09](src/days/day09.rs) | ⭐⭐ | 8.2974 ms |
-| Day 10 | |  |
+| [Day 10](src/days/day10.rs) | ⭐⭐ | 27000.0 ms |
 | Day 11 | |  |
 | Day 12 | |  |
-| **Total** | 18⭐ | 70.6391 ms |
+| **Total** | 20⭐ | 27070.6391 ms |
