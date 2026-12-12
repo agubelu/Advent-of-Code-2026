@@ -52,7 +52,7 @@ impl Point {
         self + Self::unit_right()
     }
 
-    pub fn manhattan_dist(&self, other: &Self) -> i32 {
+    pub const fn manhattan_dist(&self, other: &Self) -> i32 {
         (self.x - other.x).abs() + (self.y - other.y).abs()
     }
 
