@@ -1,262 +1,194 @@
 use crate::etc::{DOUBLE_NEWLINE, Grid, Point};
 use crate::{Solution, SolutionPair};
+use core::range::Range;
 use itertools::Itertools;
-use pathfinding::prelude::astar;
-use rustc_hash::{FxHashMap, FxHashSet};
+use pathfinding::prelude::{astar, dijkstra_reach};
 use std::fs::read_to_string;
-use std::hash::Hash;
 
 ///////////////////////////////////////////////////////////////////////////////
 
+struct Maze {
+    grid: Grid<char>,
+    start: Point,
+    shelter: Point,
+    min_paths: Grid<u32>,
+}
+
+struct MazeGroup {
+    mazes: Vec<Maze>,
+}
+
+const WALL: char = '#';
 static DIRECTIONS: [Point; 4] = [
     Point::unit_up(),
     Point::unit_down(),
     Point::unit_left(),
     Point::unit_right(),
 ];
-type GridMap = FxHashMap<Point, Vec<(Point, u64)>>;
-
-struct Maze {
-    grid: Grid<char>,
-    map: GridMap,
-    starts: Vec<Point>,
-    shelters: Vec<Point>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-struct SearchState {
-    robots: Vec<Point>, // this vec must stay sorted for different permutations to be considered the same
-}
 
 ///////////////////////////////////////////////////////////////////////////////
 
 pub fn solve() -> SolutionPair {
     let input = read_to_string("input/day10.txt").unwrap();
-    let mazes = input
+    let mut maze_groups = input
         .split(DOUBLE_NEWLINE)
-        .map(Maze::from_text)
+        .map(parse_maze_group)
         .collect_vec();
 
-    let sol1: u64 = mazes.iter().map(solve_maze_p1).product();
-    let sol2: u64 = mazes.iter().map(solve_maze_p2).product();
+    let sol1 = apply_solver(&mut maze_groups, solve_group_p1);
+    let sol2 = apply_solver(&mut maze_groups, solve_group_p2);
 
     (Solution::from(sol1), Solution::from(sol2))
 }
 
-///////////////////////////////////////////////////////////////////////////////
-// Pathfinding
-
-fn solve_maze_p1(maze: &Maze) -> u64 {
-    let start = SearchState::new(maze.starts.clone());
-    astar(
-        &start,
-        |state| options_p1(maze, state),
-        |state| heuristic1(maze, state),
-        |state| state.robots == maze.shelters,
-    )
-    .unwrap()
-    .1
-}
-
-fn solve_maze_p2(maze: &Maze) -> u64 {
-    let start = SearchState::new(maze.starts.clone());
-    astar(
-        &start,
-        |state| options_p2(maze, state),
-        |state| heuristic2(maze, state),
-        |state| state.robots == maze.shelters,
-    )
-    .unwrap()
-    .1
-}
-
-fn options_p1(maze: &Maze, state: &SearchState) -> Vec<(SearchState, u64)> {
-    let mut options = vec![];
-
-    for (i, pos) in state.robots.iter().enumerate() {
-        if maze.shelters.contains(pos) {
-            continue; // Don't move a robot in a shelter
-        }
-        for &(next_pos, cost) in maze.map.get(pos).unwrap() {
-            if !state.robots.contains(&next_pos) {
-                options.push((state.move_robot(i, next_pos), cost));
-            }
-        }
-    }
-
-    options
-}
-
-fn options_p2(maze: &Maze, state: &SearchState) -> Vec<(SearchState, u64)> {
-    let mut options = vec![];
-
-    for dir in DIRECTIONS {
-        // This direction can be used if at least one robot can move and none overlap
-        let new_positions = state
-            .robots
-            .iter()
-            .map(|pos| {
-                let new_pos = pos + dir;
-                if maze.grid.get_or(new_pos, '#') == '#' {
-                    *pos
-                } else {
-                    new_pos
-                }
-            })
-            .collect_vec();
-
-        options.push((SearchState::new(new_positions), 1));
-    }
-
-    options
-}
-
-fn heuristic1(maze: &Maze, state: &SearchState) -> u64 {
-    // Minimum amount of moves to get each robot to its closest shelter
-    state
-        .robots
-        .iter()
-        .map(|robot| {
-            maze.shelters
-                .iter()
-                .map(|shelter| robot.manhattan_dist(shelter))
-                .min()
-                .unwrap()
-        })
-        .sum::<i32>() as u64
-}
-
-fn heuristic2(maze: &Maze, state: &SearchState) -> u64 {
-    state
-        .robots
-        .iter()
-        .map(|robot| {
-            maze.shelters
-                .iter()
-                .map(|shelter| robot.manhattan_dist(shelter))
-                .min()
-                .unwrap()
-        })
-        .max()
-        .unwrap() as u64
+fn apply_solver(groups: &mut [MazeGroup], solver: fn(&mut MazeGroup) -> u32) -> u64 {
+    groups
+        .iter_mut()
+        .map(|group| solver(group) as u64)
+        .product()
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// Grid parsing
+// Pathfinding P1
 
-fn generate_grid_map(grid: &Grid<char>) -> GridMap {
-    // Simplifies a grid maze into a graph of connections,
-    // from each node to the next intersection and the travel distance.
-    let mut map = GridMap::default();
-    let mut explored = FxHashSet::default();
-    let robots = grid.find_all(&'@').collect_vec();
-
-    for robot_pos in robots {
-        explore_grid(grid, robot_pos, &mut map, &mut explored);
-    }
-
-    map
+fn solve_group_p1(group: &mut MazeGroup) -> u32 {
+    group.mazes.iter_mut().map(solve_maze).sum()
 }
 
-fn explore_grid(
-    grid: &Grid<char>,
-    start: Point,
-    map: &mut GridMap,
-    explored: &mut FxHashSet<Point>,
-) {
-    // Walks the grid from an intersection until other intersections are found,
-    // then recursively explore those intersections.
-    // Robots and shelters are always considered intersections so they have entries in the map.
-    explored.insert(start);
-    let mut to_explore = vec![];
-
-    for next in next_steps(grid, start, start) {
-        // Keep walking this way until we hit a dead end or an intersection
-        let (mut pos, mut prev) = (next, start);
-        let mut walked = 0;
-        loop {
-            walked += 1;
-            let tile = grid[pos];
-            let neighbors = next_steps(grid, pos, prev);
-
-            let is_intersection = neighbors.len() > 1 || matches!(tile, '@' | 'S');
-            let is_dead_end = neighbors.is_empty();
-
-            if is_intersection || is_dead_end {
-                add_connection(map, start, pos, walked);
-                if is_intersection && !explored.contains(&pos) {
-                    to_explore.push(pos);
-                }
-                break;
-            }
-
-            // Exactly one neighbor
-            (pos, prev) = (neighbors[0], pos);
-        }
+fn solve_maze(maze: &mut Maze) -> u32 {
+    // Compute minimum paths from the shelter to everywhere else.
+    // This resolves P1 and also provides a nice heuristic for P2.
+    let reachable = dijkstra_reach(&maze.shelter, |state| neighbors_p1(maze, *state)).collect_vec();
+    for state in reachable {
+        maze.min_paths[state.node] = state.total_cost;
     }
-
-    for pos in to_explore {
-        explore_grid(grid, pos, map, explored);
-    }
+    maze.min_paths[maze.start]
 }
 
-fn add_connection(map: &mut GridMap, from: Point, to: Point, dist: u64) {
-    let ls1 = map.entry(from).or_default();
-    if !ls1.contains(&(to, dist)) {
-        ls1.push((to, dist));
-    }
-
-    let ls2 = map.entry(to).or_default();
-    if !ls2.contains(&(from, dist)) {
-        ls2.push((from, dist));
-    }
-}
-
-fn next_steps(grid: &Grid<char>, pos: Point, prev_pos: Point) -> Vec<Point> {
-    pos.neighbors()
+fn neighbors_p1(maze: &Maze, state: Point) -> impl IntoIterator<Item = (Point, u32)> {
+    state
+        .neighbors()
         .into_iter()
-        .filter(|&p| p != prev_pos && grid.get_or(p, '#') != '#')
-        .collect_vec()
+        .filter(move |next| maze.grid.get_or(*next, WALL) != WALL)
+        .map(move |next| (next, 1))
 }
 
 ///////////////////////////////////////////////////////////////////////////////
-// Impls
+// Pathfinding P2
 
-impl Maze {
-    pub fn from_text(input: &str) -> Self {
-        let grid = Grid::from_str(input);
-        let starts = grid.find_all(&'@').collect_vec();
-        let mut shelters = grid.find_all(&'S').collect_vec();
-        assert_eq!(starts.len(), shelters.len());
+fn solve_group_p2(group: &mut MazeGroup) -> u32 {
+    let positions = group.mazes.iter().map(|maze| maze.start).collect_vec();
+    let goals = group.mazes.iter().map(|maze| maze.shelter).collect_vec();
 
-        shelters.sort_unstable(); // so we can compare it to the search state
-        let map = generate_grid_map(&grid);
+    astar(
+        &positions,
+        |state| neighbors_p2(state, &group.mazes),
+        |state| heuristic_p2(&group.mazes, state),
+        |state| *state == goals,
+    )
+    .unwrap()
+    .1
+}
 
-        Self {
-            grid,
-            map,
-            starts,
-            shelters,
-        }
+fn neighbors_p2(state: &[Point], mazes: &[Maze]) -> [(Vec<Point>, u32); 4] {
+    DIRECTIONS.map(move |dir| {
+        let new_positions = state
+            .iter()
+            .zip(mazes.iter())
+            .map(|(pos, maze)| try_advance(*pos, dir, maze))
+            .collect_vec();
+        (new_positions, 1)
+    })
+}
+
+fn heuristic_p2(mazes: &[Maze], robots: &[Point]) -> u32 {
+    mazes
+        .iter()
+        .zip(robots.iter())
+        .map(|(maze, robot)| maze.min_paths[*robot])
+        .max()
+        .unwrap()
+}
+
+fn try_advance(pos: Point, dir: Point, maze: &Maze) -> Point {
+    let next_pos = pos + dir;
+    if maze.grid.get_or(next_pos, WALL) == WALL {
+        pos
+    } else {
+        next_pos
     }
 }
 
-impl SearchState {
-    pub fn new(mut robots: Vec<Point>) -> Self {
-        robots.sort_unstable();
-        Self { robots }
+///////////////////////////////////////////////////////////////////////////////
+// Parsing
+
+fn parse_maze_group(input: &str) -> MazeGroup {
+    let lines = input.lines().collect_vec();
+    let top_left = Point::new(0, 0);
+    let bottom_right = Point::new(lines[0].len() as i32 - 1, lines.len() as i32 - 1);
+    let mazes = parse_maze_group_rec(&lines, top_left, bottom_right);
+    MazeGroup { mazes }
+}
+
+fn parse_maze_group_rec(lines: &[&str], top_left: Point, bottom_right: Point) -> Vec<Maze> {
+    // Inner bounds excluding the outer walls
+    let inner_xs = Range::from(top_left.x as usize + 1..bottom_right.x as usize);
+    let inner_ys = Range::from(top_left.y as usize + 1..bottom_right.y as usize);
+
+    // Find inner vertical walls
+    for x in inner_xs {
+        if lines[inner_ys]
+            .iter()
+            .all(|line| line.chars().nth(x).unwrap() == WALL)
+        {
+            let left_region = (top_left, Point::new(x as i32, bottom_right.y));
+            let right_region = (Point::new(x as i32, top_left.y), bottom_right);
+
+            let mut res = parse_maze_group_rec(lines, left_region.0, left_region.1);
+            res.extend(parse_maze_group_rec(lines, right_region.0, right_region.1));
+            return res;
+        }
     }
 
-    pub fn move_robot(&self, robot_ix: usize, to: Point) -> Self {
-        // Assumes that the move is valid
-        let mut new_robots = self.robots.clone();
-        new_robots[robot_ix] = to;
-        Self::new(new_robots)
+    // Find inner horizontal walls
+    for y in inner_ys {
+        if lines[y][inner_xs].chars().all(|ch| ch == WALL) {
+            let top_region = (top_left, Point::new(bottom_right.x, y as i32));
+            let bottom_region = (Point::new(top_left.x, y as i32), bottom_right);
+
+            let mut res = parse_maze_group_rec(lines, top_region.0, top_region.1);
+            res.extend(parse_maze_group_rec(
+                lines,
+                bottom_region.0,
+                bottom_region.1,
+            ));
+            return res;
+        }
     }
 
-    pub fn move_all_robots(&self, dir: Point) -> Self {
-        // Assumes that the move is valid
-        let new_robots = self.robots.iter().map(|p| p + dir).collect_vec();
-        Self::new(new_robots)
+    // No subdivision, parse the grid in bounds
+    vec![parse_maze(lines, top_left, bottom_right)]
+}
+
+fn parse_maze(lines: &[&str], top_left: Point, bottom_right: Point) -> Maze {
+    let y_range = Range::from(top_left.y as usize..bottom_right.y as usize + 1);
+    let x_range = Range::from(top_left.x as usize..bottom_right.x as usize + 1);
+
+    let chars = lines[y_range]
+        .iter()
+        .flat_map(move |line| line[x_range].chars())
+        .collect_vec();
+
+    let width = x_range.end - x_range.start;
+    let height = y_range.end - y_range.start;
+    let grid = Grid::from_data(width, height, chars);
+    let min_paths = Grid::new(width, height, 0);
+    let start = grid.find(&'@').unwrap();
+    let shelter = grid.find(&'S').unwrap();
+    Maze {
+        grid,
+        start,
+        shelter,
+        min_paths,
     }
 }
