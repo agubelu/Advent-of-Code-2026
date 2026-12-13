@@ -43,7 +43,7 @@ struct TileGrid {
 pub fn solve() -> SolutionPair {
     let input = read_to_string("input/day09.txt").unwrap();
 
-    let mut grid = Grid::map_from_str(&input, Tile::from_char);
+    let grid = Grid::map_from_str(&input, Tile::from_char);
     let n_pipes = grid.size() - grid.find_all(&Block).count();
     let mut tile_grid = TileGrid { grid, n_pipes };
 
