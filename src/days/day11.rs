@@ -1,26 +1,20 @@
 use crate::{Solution, SolutionPair};
 use itertools::Itertools;
-use sscanf::{FromScanf, sscanf};
 use std::cmp::{max, min};
-use std::fmt::Debug;
 use std::fs::read_to_string;
 use {Condition::*, Operation::*};
 
 ///////////////////////////////////////////////////////////////////////////////
 
-#[derive(Debug, Copy, Clone, FromScanf)]
+#[derive(Debug, Copy, Clone)]
 enum Operation {
-    #[sscanf("acc = acc + {0}")]
     Add(i64),
-    #[sscanf("acc = {0} - acc")]
     Sub(i64),
 }
 
-#[derive(Debug, Copy, Clone, FromScanf)]
+#[derive(Debug, Copy, Clone)]
 enum Condition {
-    #[sscanf("acc > {0}")]
     Greater(i64),
-    #[sscanf("acc < {0}")]
     Less(i64),
 }
 
@@ -56,18 +50,16 @@ fn solve_p2(instructions: &[Instr], target: i64) -> i64 {
     let mut intervals = vec![Interval::new(target, target)];
 
     for instr in instructions.iter().rev() {
-        intervals = intervals
-            .into_iter()
-            .flat_map(|i| new_intervals(&i, instr))
-            .collect();
-        intervals = merge_intervals(intervals);
+        let mut next_intervals = Vec::with_capacity(2 * intervals.len());
+        next_intervals.extend(intervals.into_iter().flat_map(|i| new_intervals(&i, instr)));
+        intervals = merge_intervals(next_intervals);
     }
 
     intervals.iter().map(|x| x.len()).sum()
 }
 
 fn new_intervals(target: &Interval, instr: &Instr) -> Vec<Interval> {
-    let mut solutions = vec![];
+    let mut solutions = Vec::with_capacity(2);
     let solution_interval = match instr.op {
         Add(x) => Interval::new(target.start - x, target.end - x),
         Sub(x) => Interval::new(x - target.end, x - target.start),
@@ -114,14 +106,24 @@ fn merge_intervals(mut intervals: Vec<Interval>) -> Vec<Interval> {
 
 impl Instr {
     pub fn from_line(line: &str) -> Self {
-        let (op, cond) = if let Some((l, r)) = line.split_once(" if ") {
-            (
-                sscanf!(l, "{Operation}").unwrap(),
-                Some(sscanf!(r, "{Condition}").unwrap()),
-            )
-        } else {
-            (sscanf!(line, "{Operation}").unwrap(), None)
+        let mut tokens = line.split(' ').skip(2);
+        let mut cond = None;
+
+        let (l, c, r) = tokens.next_tuple().unwrap();
+        let op = match c {
+            "+" => Add(r.parse().unwrap()),
+            "-" => Sub(l.parse().unwrap()),
+            _ => unreachable!(),
         };
+
+        if let Some((l, r)) = tokens.skip(2).next_tuple() {
+            cond = Some(match l {
+                ">" => Greater(r.parse().unwrap()),
+                "<" => Less(r.parse().unwrap()),
+                _ => unreachable!(),
+            });
+        };
+
         Self { op, cond }
     }
 
@@ -142,21 +144,18 @@ impl Instr {
 }
 
 impl Interval {
-    pub fn new(start: i64, end: i64) -> Self {
+    pub const fn new(start: i64, end: i64) -> Self {
         assert!(start <= end);
         Self { start, end }
     }
 
-    pub fn intersects(&self, other: &Self) -> bool {
+    pub const fn intersects(&self, other: &Self) -> bool {
         (self.start >= other.start && self.start <= other.end)
             || (self.end >= other.start && self.end <= other.end)
     }
 
-    pub fn can_be_merged(&self, other: &Self) -> bool {
-        (self.start >= other.start && self.start <= other.end)
-            || (self.end >= other.start && self.end <= other.end)
-            || self.end == (other.start - 1)
-            || self.start == (other.end + 1)
+    pub const fn can_be_merged(&self, other: &Self) -> bool {
+        self.intersects(other) || self.end == (other.start - 1) || self.start == (other.end + 1)
     }
 
     pub fn union(&self, other: &Self) -> Self {
@@ -167,7 +166,7 @@ impl Interval {
         Self::new(max(self.start, other.start), min(self.end, other.end))
     }
 
-    pub fn difference(&self, other: &Self) -> Option<Self> {
+    pub const fn difference(&self, other: &Self) -> Option<Self> {
         // removes other from self. Other will always be a half-infinite range so only 0 or 1 results are possible.
         if other.start > self.end || other.end < self.start {
             Some(*self)
@@ -182,7 +181,7 @@ impl Interval {
         }
     }
 
-    pub fn len(&self) -> i64 {
+    pub const fn len(&self) -> i64 {
         self.end - self.start + 1
     }
 }
